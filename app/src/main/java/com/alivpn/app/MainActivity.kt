@@ -130,25 +130,26 @@ class MainActivity : Activity() {
         applyState(AppState.CONNECTING, "", "", "Загрузка публичных конфигураций…")
         Thread {
             try {
-                val nodes = PublicConfigRepository().fetchCandidates().toMutableList()
+                val nodes = PublicConfigRepository().fetchCandidates()
                 if (cancelRequested) return@Thread
 
+                // Prefer nodes whose TCP endpoint responds quickly. This is only
+                // a pre-filter: VPNService performs the real sing-box + tunnel test.
+                val ranked = NodeProbe.rank(nodes).toMutableList()
                 val prefs = getSharedPreferences(AppState.PREFS, MODE_PRIVATE)
                 val last = prefs.getString(AppState.LAST_URI, "").orEmpty()
                 if (last.isNotBlank()) {
-                    nodes.sortWith(compareByDescending<NodeCandidate> { it.uri == last })
-                } else {
-                    nodes.shuffle()
+                    ranked.sortWith(compareByDescending<NodeCandidate> { it.uri == last })
                 }
 
-                val limited = nodes.take(12)
+                val limited = ranked.take(48)
                 if (limited.isEmpty()) error("Публичный источник не вернул поддерживаемых узлов")
                 val path = java.io.File(filesDir, CANDIDATE_FILE)
                 path.writeText(limited.joinToString("\n") { it.uri })
                 if (cancelRequested) return@Thread
 
                 runOnUiThread {
-                    detailText.text = "Найдено узлов: ${nodes.size}. К проверке: ${limited.size}."
+                    detailText.text = "Найдено узлов: ${nodes.size}. Отобрано для проверки: ${limited.size}."
                     val prepare = VpnService.prepare(this)
                     if (prepare != null) {
                         pendingStartPath = path.absolutePath
