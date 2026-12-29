@@ -8,7 +8,9 @@ import java.util.Locale
 
 class PublicConfigRepository {
     companion object {
+        private const val MAX_CANDIDATES = 100
         private val SOURCES = listOf(
+            "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
             "https://raw.githubusercontent.com/aviamastersgh/vpn-free-russia/main/verified_configs.txt",
             "https://cdn.jsdelivr.net/gh/aviamastersgh/vpn-free-russia@main/verified_configs.txt",
             "https://raw.githubusercontent.com/Epodonios/v2ray-configs/main/All_Configs_Sub.txt",
@@ -30,12 +32,12 @@ class PublicConfigRepository {
                     val node = UriNodeParser.parse(line) ?: continue
                     val key = canonical(node.uri)
                     if (!all.containsKey(key)) all[key] = node
-                    if (all.size >= 200) break
+                    if (all.size >= MAX_CANDIDATES) break
                 }
             } catch (t: Throwable) {
                 lastError = t
             }
-            if (all.size >= 200) break
+            if (all.size >= MAX_CANDIDATES) break
         }
         if (all.isEmpty()) throw IllegalStateException(lastError?.message ?: "No supported nodes")
         return all.values.toList()
